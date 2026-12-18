@@ -1,0 +1,6 @@
+{
+  "name": "Aetherknight: Realm of Knights & Gods",
+  "description": "3D fantasy action combat game featuring an articulated knight & celestial seraphic form with sword-shield, dual-blade, and divine bow skills.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

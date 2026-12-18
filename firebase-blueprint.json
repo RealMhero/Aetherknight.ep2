@@ -1,0 +1,842 @@
+{
+  "entities": {
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Private player account profile storing UID, email, account display name, and active character slot reference.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the account owner.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Account email address (private PII).",
+          "maxLength": 320
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Account-level fallback display name.",
+          "minLength": 1,
+          "maxLength": 48
+        },
+        "activeSlotId": {
+          "type": "string",
+          "description": "Most recently used character slot ID.",
+          "enum": ["slot_1", "slot_2", "slot_3", "slot_4"]
+        },
+        "legacyMigrated": {
+          "type": "boolean",
+          "description": "Marks whether legacy single-character migration has already run or been superseded."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when account record was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last account update."
+        }
+      },
+      "required": ["uid", "email", "displayName", "createdAt", "updatedAt"]
+    },
+    "CharacterNameLock": {
+      "title": "CharacterNameLock",
+      "description": "Server-wide unique character name reservation keyed by hex-encoded lowercase name.",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "description": "Firebase Auth UID owning this reserved character name.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "slotId": {
+          "type": "string",
+          "description": "Character slot ID holding this name.",
+          "enum": ["slot_1", "slot_2", "slot_3", "slot_4"]
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Exact character display name shown in game.",
+          "minLength": 2,
+          "maxLength": 48
+        },
+        "normalizedName": {
+          "type": "string",
+          "description": "Normalized lowercase character name used for uniqueness.",
+          "minLength": 2,
+          "maxLength": 48
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the name lock was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the name lock was updated."
+        }
+      },
+      "required": ["ownerUid", "slotId", "displayName", "normalizedName", "createdAt", "updatedAt"]
+    },
+    "GuildNameLock": {
+      "title": "GuildNameLock",
+      "description": "Server-wide unique guild name reservation keyed by hex-encoded lowercase normalized guild name.",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the guild creator/leader holding this guild name.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "guildId": {
+          "type": "string",
+          "description": "Unique guild ID bound to this guild name.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "guildName": {
+          "type": "string",
+          "description": "Exact guild display name shown in game.",
+          "minLength": 2,
+          "maxLength": 48
+        },
+        "normalizedName": {
+          "type": "string",
+          "description": "Normalized lowercase guild name used for uniqueness.",
+          "minLength": 2,
+          "maxLength": 48
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the guild name lock was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the guild name lock was updated."
+        }
+      },
+      "required": ["ownerUid", "guildId", "guildName", "normalizedName", "createdAt", "updatedAt"]
+    },
+    "Guild": {
+      "title": "Guild",
+      "description": "Persistent player guild record storing name, leader, level, points, member UIDs, and member roster.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique guild identifier.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "description": "Display name of the guild.",
+          "minLength": 2,
+          "maxLength": 48
+        },
+        "normalizedName": {
+          "type": "string",
+          "description": "Lowercase normalized guild name.",
+          "minLength": 2,
+          "maxLength": 48
+        },
+        "leaderUid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the guild leader.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "leaderName": {
+          "type": "string",
+          "description": "Character display name of the guild leader.",
+          "minLength": 1,
+          "maxLength": 48
+        },
+        "level": {
+          "type": "integer",
+          "description": "Current guild level (1 to 20)."
+        },
+        "points": {
+          "type": "integer",
+          "description": "Available guild upgrade points."
+        },
+        "totalPoints": {
+          "type": "integer",
+          "description": "Lifetime accumulated guild points."
+        },
+        "memberUids": {
+          "type": "array",
+          "description": "Firebase Auth UIDs of all current guild members (1 to 50)."
+        },
+        "pendingInviteUids": {
+          "type": "array",
+          "description": "Firebase Auth UIDs of players invited to join this guild."
+        },
+        "members": {
+          "type": "array",
+          "description": "Guild member roster entries including name, level, class, role, and contributed points."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the guild was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the guild was last updated."
+        }
+      },
+      "required": ["id", "name", "normalizedName", "leaderUid", "leaderName", "level", "points", "totalPoints", "memberUids", "members", "createdAt", "updatedAt"]
+    },
+    "CharacterSlotSave": {
+      "title": "CharacterSlotSave",
+      "description": "Per-slot RPG character progression, class, locked name, inventory, equipment, skill hotbars, and map coordinates.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "slotId": {
+          "type": "string",
+          "description": "Slot identifier between slot_1 and slot_4.",
+          "enum": ["slot_1", "slot_2", "slot_3", "slot_4"]
+        },
+        "characterClass": {
+          "type": "string",
+          "description": "Playable class for this slot.",
+          "enum": ["knight", "elf", "mage", "assassin"]
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Character name stored in this slot.",
+          "minLength": 1,
+          "maxLength": 48
+        },
+        "characterNameLocked": {
+          "type": "boolean",
+          "description": "Whether character name is registered on the server and editable by the account owner."
+        },
+        "guildId": {
+          "type": "string",
+          "description": "Current guild ID joined by this character slot (empty string if none)."
+        },
+        "guildName": {
+          "type": "string",
+          "description": "Current guild name joined by this character slot."
+        },
+        "guildRole": {
+          "type": "string",
+          "description": "Character role inside the guild.",
+          "enum": ["none", "leader", "vice_leader", "member"]
+        },
+        "level": {
+          "type": "integer",
+          "description": "Character level (1 to 60)."
+        },
+        "exp": {
+          "type": "integer",
+          "description": "Current experience points."
+        },
+        "monstersSlain": {
+          "type": "integer",
+          "description": "Lifetime monsters defeated."
+        },
+        "bossesSlain": {
+          "type": "integer",
+          "description": "Lifetime bosses defeated."
+        },
+        "manaHits": {
+          "type": "integer",
+          "description": "Combat skill/hit counter."
+        },
+        "highestDamage": {
+          "type": "integer",
+          "description": "Highest single hit damage recorded."
+        },
+        "gold": {
+          "type": "integer",
+          "description": "Gold currency balance."
+        },
+        "hpPotions": {
+          "type": "integer",
+          "description": "HP potion quantity."
+        },
+        "expPotions": {
+          "type": "integer",
+          "description": "EXP potion quantity."
+        },
+        "divineElixirs": {
+          "type": "integer",
+          "description": "Divine elixir quantity."
+        },
+        "warpScrolls": {
+          "type": "integer",
+          "description": "Village warp scroll quantity."
+        },
+        "transformScrolls": {
+          "type": "integer",
+          "description": "Seraph transformation scroll quantity."
+        },
+        "manaShards": {
+          "type": "integer",
+          "description": "Mana shard material count."
+        },
+        "ancientKeys": {
+          "type": "integer",
+          "description": "Ancient key quest item count."
+        },
+        "magicScrolls": {
+          "type": "integer",
+          "description": "Ancient magic scroll count."
+        },
+        "beastTrophies": {
+          "type": "integer",
+          "description": "Beast trophy drop count."
+        },
+        "bossCores": {
+          "type": "integer",
+          "description": "Boss core drop count."
+        },
+        "crystalSeals": {
+          "type": "integer",
+          "description": "Crystal seal ore count."
+        },
+        "upgradeStonesNormal": {
+          "type": "integer",
+          "description": "Normal upgrade stone count."
+        },
+        "upgradeStonesHigh": {
+          "type": "integer",
+          "description": "High-grade upgrade stone count."
+        },
+        "upgradeStonesSuper": {
+          "type": "integer",
+          "description": "Super upgrade stone count."
+        },
+        "miningGloves": {
+          "type": "integer",
+          "description": "Spare mining gloves count."
+        },
+        "miningGloveDurability": {
+          "type": "integer",
+          "description": "Active mining glove remaining uses."
+        },
+        "setCounts": {
+          "type": "object",
+          "description": "Owned full armor set counts by tier."
+        },
+        "starterSets": {
+          "type": "integer",
+          "description": "Legacy starter set counter."
+        },
+        "kings1Sets": {
+          "type": "integer",
+          "description": "Legacy lv20 set counter."
+        },
+        "kings2Sets": {
+          "type": "integer",
+          "description": "Legacy lv30 set counter."
+        },
+        "pieceCounts": {
+          "type": "object",
+          "description": "Owned individual equipment pieces grouped by tier and slot."
+        },
+        "gearUpgradeLevels": {
+          "type": "object",
+          "description": "Blacksmith upgrade levels (+0 to +15) by tier and slot."
+        },
+        "gearSpecialOptions": {
+          "type": "object",
+          "description": "Random special bonus options rolled on dropped equipment pieces keyed by tier:slot."
+        },
+        "gearItems": {
+          "type": "array",
+          "description": "Individual per-instance equipment items preserving independent upgradeLevel and specialOptions per item."
+        },
+        "equippedGearIds": {
+          "type": "object",
+          "description": "Map from equipment slot to the exact equipped GearPieceInstance id."
+        },
+        "allocatedStats": {
+          "type": "object",
+          "description": "Player manually allocated stat points across STR, AGI, INT, and VIT.",
+          "properties": {
+            "str": { "type": "integer" },
+            "agi": { "type": "integer" },
+            "int": { "type": "integer" },
+            "vit": { "type": "integer" }
+          }
+        },
+        "equippedSet": {
+          "type": "string",
+          "description": "Dominant equipped armor set tier.",
+          "enum": ["lv1", "lv10", "lv20", "lv30", "lv40", "lv50"]
+        },
+        "equippedGear": {
+          "type": "object",
+          "description": "Currently equipped gear tier per equipment slot."
+        },
+        "armorEquipped": {
+          "type": "boolean",
+          "description": "Whether 3D armor pieces are visually equipped."
+        },
+        "weaponMode": {
+          "type": "string",
+          "description": "Active weapon stance matching class.",
+          "enum": ["sword", "bow", "orb", "dagger"]
+        },
+        "isTransformed": {
+          "type": "boolean",
+          "description": "Whether Seraph transformation is active."
+        },
+        "transformRemainingSec": {
+          "type": "integer",
+          "description": "Remaining Seraph transformation duration in seconds."
+        },
+        "transformUnlocked": {
+          "type": "boolean",
+          "description": "Whether Seraph transformation mode has been unlocked via the Lv.30 Village Chief quest."
+        },
+        "transformQuestStatus": {
+          "type": "string",
+          "description": "Progress state of the Lv.30 Village Chief transformation unlock quest.",
+          "enum": ["not_started", "active", "completed"],
+          "maxLength": 16
+        },
+        "transformQuestKills": {
+          "type": "integer",
+          "description": "Number of Lv.33 monsters defeated for the transformation unlock quest (0 to 50)."
+        },
+        "claimedLevelRewards": {
+          "type": "array",
+          "description": "Claimed milestone reward levels."
+        },
+        "learnedSkills": {
+          "type": "array",
+          "description": "Learned skill IDs."
+        },
+        "preferences": {
+          "type": "object",
+          "description": "Player camera, audio, graphics, and skill hotbar settings."
+        },
+        "lastMapId": {
+          "type": "string",
+          "description": "Last visited world map ID.",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_:\\-]+$"
+        },
+        "lastPosX": {
+          "type": "number",
+          "description": "Last X coordinate in world."
+        },
+        "lastPosY": {
+          "type": "number",
+          "description": "Last Y elevation in world."
+        },
+        "lastPosZ": {
+          "type": "number",
+          "description": "Last Z coordinate in world."
+        },
+        "lastYaw": {
+          "type": "number",
+          "description": "Last character facing yaw in radians."
+        },
+        "playerHp": {
+          "type": "integer",
+          "description": "Saved current hit points."
+        },
+        "saveRevision": {
+          "type": "integer",
+          "description": "Monotonically increasing anti-rollback save revision counter."
+        },
+        "lastTradeId": {
+          "type": "string",
+          "description": "Most recent completed player-to-player trade ID applied to this character slot.",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when character slot was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when character slot was last saved."
+        }
+      },
+      "required": [
+        "userId",
+        "slotId",
+        "characterClass",
+        "displayName",
+        "characterNameLocked",
+        "level",
+        "exp",
+        "monstersSlain",
+        "bossesSlain",
+        "manaHits",
+        "highestDamage",
+        "gold",
+        "hpPotions",
+        "expPotions",
+        "divineElixirs",
+        "warpScrolls",
+        "transformScrolls",
+        "manaShards",
+        "ancientKeys",
+        "magicScrolls",
+        "beastTrophies",
+        "bossCores",
+        "crystalSeals",
+        "upgradeStonesNormal",
+        "upgradeStonesHigh",
+        "upgradeStonesSuper",
+        "miningGloves",
+        "miningGloveDurability",
+        "setCounts",
+        "starterSets",
+        "kings1Sets",
+        "kings2Sets",
+        "pieceCounts",
+        "gearUpgradeLevels",
+        "equippedSet",
+        "equippedGear",
+        "armorEquipped",
+        "weaponMode",
+        "isTransformed",
+        "transformRemainingSec",
+        "claimedLevelRewards",
+        "learnedSkills",
+        "preferences",
+        "lastMapId",
+        "lastPosX",
+        "lastPosY",
+        "lastPosZ",
+        "lastYaw",
+        "playerHp",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LegacyPlayerSave": {
+      "title": "LegacyPlayerSave",
+      "description": "Legacy single-character save record stored at playerSaves/{userId}.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "characterClass": {
+          "type": "string",
+          "enum": ["knight", "elf", "mage", "assassin"]
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 48
+        },
+        "level": {
+          "type": "integer"
+        },
+        "allocatedStats": {
+          "type": "object"
+        },
+        "gearSpecialOptions": {
+          "type": "object"
+        },
+        "gearItems": {
+          "type": "array"
+        },
+        "equippedGearIds": {
+          "type": "object"
+        },
+        "transformUnlocked": {
+          "type": "boolean"
+        },
+        "transformQuestStatus": {
+          "type": "string",
+          "enum": ["not_started", "active", "completed"],
+          "maxLength": 16
+        },
+        "transformQuestKills": {
+          "type": "integer"
+        },
+        "guildId": {
+          "type": "string"
+        },
+        "guildName": {
+          "type": "string"
+        },
+        "guildRole": {
+          "type": "string",
+          "enum": ["none", "leader", "vice_leader", "member"]
+        },
+        "saveRevision": {
+          "type": "integer"
+        },
+        "lastTradeId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["userId", "characterClass", "displayName", "level", "updatedAt"]
+    },
+    "WorldMap": {
+      "title": "WorldMap",
+      "description": "Shared world map layout and spawn configuration readable by players and writable only by verified admins.",
+      "type": "object",
+      "properties": {
+        "mapId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_:\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "biome": {
+          "type": "string",
+          "enum": ["village", "heaven_forest", "demon_cave", "ghost_wasteland", "pharaoh_temple"]
+        },
+        "version": {
+          "type": "integer"
+        },
+        "playableRadius": {
+          "type": "number"
+        },
+        "terrainSize": {
+          "type": "number"
+        },
+        "playerSpawn": {
+          "type": "object"
+        },
+        "bossSpawn": {
+          "type": "object"
+        },
+        "shrineCenter": {
+          "type": "object"
+        },
+        "castlePos": {
+          "type": "object"
+        },
+        "portals": {
+          "type": "array"
+        },
+        "guardSpawns": {
+          "type": "array"
+        },
+        "landmarks": {
+          "type": "array"
+        },
+        "monsterSpawns": {
+          "type": "array"
+        },
+        "crystalCoords": {
+          "type": "array"
+        },
+        "treeCoords": {
+          "type": "array"
+        },
+        "rockCoords": {
+          "type": "array"
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "mapId",
+        "name",
+        "biome",
+        "version",
+        "playableRadius",
+        "terrainSize",
+        "playerSpawn",
+        "bossSpawn",
+        "shrineCenter",
+        "castlePos",
+        "portals",
+        "guardSpawns",
+        "landmarks",
+        "monsterSpawns",
+        "crystalCoords",
+        "treeCoords",
+        "rockCoords",
+        "updatedBy",
+        "updatedAt"
+      ]
+    },
+    "TradeReceipt": {
+      "title": "TradeReceipt",
+      "description": "Immutable player-to-player trade execution audit receipt readable only by the two participating accounts.",
+      "type": "object",
+      "properties": {
+        "tradeId": {
+          "type": "string",
+          "description": "Server-generated unique trade session execution ID.",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "partyAUid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the initiating participant.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "partyAName": {
+          "type": "string",
+          "description": "Character display name of party A.",
+          "minLength": 1,
+          "maxLength": 48
+        },
+        "partyAGold": {
+          "type": "integer",
+          "description": "Gold transferred from party A to party B."
+        },
+        "partyAItems": {
+          "type": "array",
+          "description": "Bounded summary list of items transferred from party A to party B."
+        },
+        "partyBUid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the receiving participant.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "partyBName": {
+          "type": "string",
+          "description": "Character display name of party B.",
+          "minLength": 1,
+          "maxLength": 48
+        },
+        "partyBGold": {
+          "type": "integer",
+          "description": "Gold transferred from party B to party A."
+        },
+        "partyBItems": {
+          "type": "array",
+          "description": "Bounded summary list of items transferred from party B to party A."
+        },
+        "completedAt": {
+          "type": "integer",
+          "description": "Epoch milliseconds when the server atomically committed the trade."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the audit receipt was written."
+        }
+      },
+      "required": [
+        "tradeId",
+        "partyAUid",
+        "partyAName",
+        "partyAGold",
+        "partyAItems",
+        "partyBUid",
+        "partyBName",
+        "partyBGold",
+        "partyBItems",
+        "completedAt",
+        "createdAt"
+      ]
+    },
+    "ConnectionProbe": {
+      "title": "ConnectionProbe",
+      "description": "Read-only startup connection check document at test/connection.",
+      "type": "object",
+      "properties": {
+        "ok": {
+          "type": "boolean"
+        }
+      }
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserAccount" },
+      "description": "Private account root documents storing user PII (email) and active slot ID."
+    },
+    "/users/{userId}/characters/{slotId}": {
+      "schema": { "$ref": "#/entities/CharacterSlotSave" },
+      "description": "Player character slots (slot_1 to slot_4) containing locked character name, class, stats, inventory, and position."
+    },
+    "/characterNames/{nameKey}": {
+      "schema": { "$ref": "#/entities/CharacterNameLock" },
+      "description": "Server-wide character name uniqueness locks preventing duplicate names across accounts."
+    },
+    "/guildNames/{nameKey}": {
+      "schema": { "$ref": "#/entities/GuildNameLock" },
+      "description": "Server-wide guild name uniqueness locks preventing duplicate guild names across players."
+    },
+    "/guilds/{guildId}": {
+      "schema": { "$ref": "#/entities/Guild" },
+      "description": "Persistent shared guild documents storing guild level, points, leader, and member roster."
+    },
+    "/trades/{tradeId}": {
+      "schema": { "$ref": "#/entities/TradeReceipt" },
+      "description": "Immutable player-to-player trade receipts scoped strictly to the two trading UIDs."
+    },
+    "/playerSaves/{userId}": {
+      "schema": { "$ref": "#/entities/LegacyPlayerSave" },
+      "description": "Legacy single-character save collection migrated on first login."
+    },
+    "/worldMaps/{mapId}": {
+      "schema": { "$ref": "#/entities/WorldMap" },
+      "description": "Published world map definitions readable by clients and editable only by verified admins."
+    },
+    "/test/connection": {
+      "schema": { "$ref": "#/entities/ConnectionProbe" },
+      "description": "Read-only Firestore reachability probe checked during client boot."
+    }
+  }
+}

@@ -1,0 +1,423 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net (Default-Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Hardened Global Helpers
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[-a-zA-Z0-9_]+$');
+    }
+
+    function isValidMapId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 64 && id.matches('^[-a-zA-Z0-9_:]+$');
+    }
+
+    function isValidNameKey(nameKey) {
+      return nameKey is string && nameKey.size() >= 4 && nameKey.size() <= 320 && nameKey.matches('^n_[0-9a-f]+$');
+    }
+
+    function isValidSlotId(slotId) {
+      return slotId is string && slotId in ['slot_1', 'slot_2', 'slot_3', 'slot_4'];
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+    }
+
+    function isVerifiedAdmin() {
+      return isSignedIn() &&
+        request.auth.token.email_verified == true &&
+        request.auth.token.email is string &&
+        request.auth.token.email.lower() in [
+          'lifeslow34@gmail.com',
+          'aomhaha502022@gmail.com',
+          'ghostm.slowlife@gmail.com',
+          'ghostm.slowlife2@gmail.com',
+          'ghostm.slowlife3@gmail.com',
+          'ghostm.slowlife4@gmail.com',
+          'ghostm.slowlife5@gmail.com',
+          'sova2519@gmail.com',
+          'superit.ch1998@gmail.com'
+        ];
+    }
+
+    function isOptStr(data, key, maxLen) {
+      let v = data.get(key, '');
+      return v is string && v.size() <= maxLen;
+    }
+
+    function isValidArmorTier(tier) {
+      return tier in ['lv1', 'lv10', 'lv20', 'lv30', 'lv40', 'lv50'];
+    }
+
+    function isValidAllocatedStats(stats) {
+      return stats is map &&
+        stats.keys().hasOnly(['str', 'agi', 'int', 'vit']) &&
+        stats.str is number && stats.str >= 0 && stats.str <= 500 &&
+        stats.agi is number && stats.agi >= 0 && stats.agi <= 500 &&
+        stats.int is number && stats.int >= 0 && stats.int <= 500 &&
+        stats.vit is number && stats.vit >= 0 && stats.vit <= 500 &&
+        (stats.str + stats.agi + stats.int + stats.vit) <= 500;
+    }
+
+    function isValidGearSpecialOptions(opts) {
+      return opts is map && opts.size() <= 54;
+    }
+
+    function isValidUserAccountCreate(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'updatedAt']) &&
+        data.uid == userId &&
+        data.uid == request.auth.uid &&
+        data.email is string && data.email.size() <= 320 &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 48 &&
+        (!('activeSlotId' in data) || isValidSlotId(data.activeSlotId)) &&
+        (!('legacyMigrated' in data) || data.legacyMigrated is bool) &&
+        (!('createdAt' in data) || data.createdAt is timestamp || data.createdAt is number) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidUserAccountUpdate(data, userId) {
+      return data.email is string && data.email.size() <= 320 &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 48 &&
+        (!('uid' in data) || data.uid == userId) &&
+        (!('activeSlotId' in data) || isValidSlotId(data.activeSlotId)) &&
+        (!('legacyMigrated' in data) || data.legacyMigrated is bool) &&
+        (!('createdAt' in data) || data.createdAt is timestamp || data.createdAt is number) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCharacterNameDoc(data) {
+      return data.keys().hasAll(['ownerUid', 'slotId', 'displayName', 'normalizedName', 'updatedAt']) &&
+        isValidId(data.ownerUid) &&
+        data.ownerUid == request.auth.uid &&
+        isValidSlotId(data.slotId) &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 48 &&
+        data.normalizedName is string && data.normalizedName.size() >= 1 && data.normalizedName.size() <= 48 &&
+        (!('createdAt' in data) || data.createdAt is timestamp || data.createdAt is number) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidGuildNameDoc(data) {
+      return data.keys().hasAll(['ownerUid', 'guildId', 'guildName', 'normalizedName', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['ownerUid', 'guildId', 'guildName', 'normalizedName', 'createdAt', 'updatedAt']) &&
+        isValidId(data.ownerUid) &&
+        data.ownerUid == request.auth.uid &&
+        isValidId(data.guildId) &&
+        data.guildName is string && data.guildName.size() >= 2 && data.guildName.size() <= 48 &&
+        data.normalizedName is string && data.normalizedName.size() >= 2 && data.normalizedName.size() <= 48 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidGuildDoc(data, guildId) {
+      return data.keys().hasAll([
+          'id', 'name', 'normalizedName', 'leaderUid', 'leaderName',
+          'level', 'points', 'totalPoints', 'memberUids', 'members', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'name', 'normalizedName', 'leaderUid', 'leaderName',
+          'level', 'points', 'totalPoints', 'memberUids', 'pendingInviteUids', 'members', 'createdAt', 'updatedAt'
+        ]) &&
+        data.id == guildId &&
+        isValidId(data.id) &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 48 &&
+        data.normalizedName is string && data.normalizedName.size() >= 2 && data.normalizedName.size() <= 48 &&
+        isValidId(data.leaderUid) &&
+        data.leaderName is string && data.leaderName.size() >= 1 && data.leaderName.size() <= 48 &&
+        data.level is number && data.level >= 1 && data.level <= 20 &&
+        data.points is number && data.points >= 0 && data.points <= 10000000 &&
+        data.totalPoints is number && data.totalPoints >= 0 && data.totalPoints <= 100000000 &&
+        data.memberUids is list && data.memberUids.size() >= 1 && data.memberUids.size() <= 50 &&
+        data.leaderUid in data.memberUids &&
+        (!('pendingInviteUids' in data) || (data.pendingInviteUids is list && data.pendingInviteUids.size() <= 50)) &&
+        data.members is list && data.members.size() >= 1 && data.members.size() <= 50 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCharacterSlot(data, userId, slotId) {
+      return data.userId == userId &&
+        data.userId == request.auth.uid &&
+        data.slotId == slotId &&
+        data.characterClass in ['knight', 'elf', 'mage', 'assassin'] &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 48 &&
+        data.characterNameLocked is bool &&
+        data.level is number && data.level >= 1 && data.level <= 60 &&
+        data.exp is number && data.exp >= 0 && data.exp <= 10000000 &&
+        data.gold is number && data.gold >= 0 && data.gold <= 10000000 &&
+        data.playerHp is number && data.playerHp >= 0 && data.playerHp <= 500000 &&
+        data.equippedSet in ['lv1', 'lv10', 'lv20', 'lv30', 'lv40', 'lv50'] &&
+        data.equippedGear is map &&
+        data.gearItems is list && data.gearItems.size() <= 220 &&
+        data.armorEquipped is bool &&
+        data.weaponMode in ['sword', 'bow', 'orb', 'dagger'] &&
+        data.learnedSkills is list && data.learnedSkills.size() >= 1 && data.learnedSkills.size() <= 64 &&
+        isValidMapId(data.lastMapId) &&
+        data.lastPosX is number && data.lastPosZ is number && data.lastYaw is number;
+    }
+
+    function isValidCharacterSlotCreate(data, userId, slotId) {
+      return isValidCharacterSlot(data, userId, slotId) &&
+        (!('createdAt' in data) || data.createdAt is timestamp || data.createdAt is number) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCharacterSlotUpdate(data, prev, userId, slotId) {
+      return isValidCharacterSlot(data, userId, slotId) &&
+        (!('userId' in prev) || data.userId == prev.userId) &&
+        (!('slotId' in prev) || data.slotId == prev.slotId) &&
+        (!('characterClass' in prev) || data.characterClass == prev.characterClass) &&
+        (data.displayName == prev.displayName || (data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 48)) &&
+        (!('createdAt' in data) || data.createdAt is timestamp || data.createdAt is number) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidLegacyPlayerSave(data, userId) {
+      return data.keys().hasAll([
+          'userId', 'characterClass', 'displayName', 'level', 'exp',
+          'lastMapId', 'lastPosX', 'lastPosZ', 'lastYaw', 'playerHp', 'updatedAt'
+        ]) &&
+        data.userId == userId &&
+        data.userId == request.auth.uid &&
+        data.characterClass is string && data.characterClass in ['knight', 'elf', 'mage', 'assassin'] &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 48 &&
+        data.level is number && data.level >= 1 && data.level <= 60 &&
+        (!('guildId' in data) || (data.guildId is string && data.guildId.size() <= 128)) &&
+        (!('guildName' in data) || (data.guildName is string && data.guildName.size() <= 48)) &&
+        (!('guildRole' in data) || (data.guildRole is string && data.guildRole in ['none', 'leader', 'vice_leader', 'member'])) &&
+        (!('allocatedStats' in data) || isValidAllocatedStats(data.allocatedStats)) &&
+        (!('gearSpecialOptions' in data) || isValidGearSpecialOptions(data.gearSpecialOptions)) &&
+        (!('gearItems' in data) || (data.gearItems is list && data.gearItems.size() <= 220)) &&
+        (!('equippedGearIds' in data) || data.equippedGearIds is map) &&
+        (!('transformUnlocked' in data) || data.transformUnlocked is bool) &&
+        (!('transformQuestStatus' in data) || (data.transformQuestStatus is string && data.transformQuestStatus.size() <= 16 && data.transformQuestStatus in ['not_started', 'active', 'completed'])) &&
+        (!('transformQuestKills' in data) || (data.transformQuestKills is number && data.transformQuestKills >= 0 && data.transformQuestKills <= 50)) &&
+        isValidMapId(data.lastMapId) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidWorldMap(data, mapId) {
+      return data.keys().hasAll([
+          'mapId', 'name', 'biome', 'version', 'playableRadius', 'terrainSize',
+          'playerSpawn', 'bossSpawn', 'shrineCenter', 'castlePos',
+          'portals', 'guardSpawns', 'landmarks', 'monsterSpawns',
+          'crystalCoords', 'treeCoords', 'rockCoords', 'updatedBy', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'mapId', 'name', 'biome', 'version', 'playableRadius', 'terrainSize',
+          'playerSpawn', 'bossSpawn', 'shrineCenter', 'castlePos',
+          'portals', 'guardSpawns', 'landmarks', 'monsterSpawns',
+          'crystalCoords', 'treeCoords', 'rockCoords', 'updatedBy', 'updatedAt'
+        ]) &&
+        data.mapId == mapId &&
+        isValidMapId(data.mapId) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
+        data.biome is string && data.biome in ['village', 'heaven_forest', 'demon_cave', 'ghost_wasteland', 'pharaoh_temple'] &&
+        data.version is number && data.version >= 1 && data.version <= 10000 &&
+        data.playableRadius is number && data.playableRadius >= 20 && data.playableRadius <= 500 &&
+        data.terrainSize is number && data.terrainSize >= 60 && data.terrainSize <= 2000 &&
+        data.playerSpawn is map &&
+        data.bossSpawn is map &&
+        data.shrineCenter is map &&
+        data.castlePos is map &&
+        data.portals is list && data.portals.size() <= 8 &&
+        data.guardSpawns is list && data.guardSpawns.size() <= 16 &&
+        data.landmarks is list && data.landmarks.size() <= 24 &&
+        data.monsterSpawns is list && data.monsterSpawns.size() <= 96 &&
+        data.crystalCoords is list && data.crystalCoords.size() <= 24 &&
+        data.treeCoords is list && data.treeCoords.size() <= 200 &&
+        data.rockCoords is list && data.rockCoords.size() <= 80 &&
+        data.updatedBy == request.auth.uid &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidTradeReceipt(data, tradeId) {
+      return data.keys().hasAll([
+          'tradeId', 'partyAUid', 'partyAName', 'partyAGold', 'partyAItems',
+          'partyBUid', 'partyBName', 'partyBGold', 'partyBItems',
+          'completedAt', 'createdAt'
+        ]) &&
+        data.tradeId == tradeId &&
+        isValidId(data.tradeId) &&
+        data.tradeId.size() <= 64 &&
+        isValidId(data.partyAUid) &&
+        isValidId(data.partyBUid) &&
+        data.partyAUid != data.partyBUid &&
+        (data.partyAUid == request.auth.uid || data.partyBUid == request.auth.uid) &&
+        data.partyAName is string && data.partyAName.size() >= 1 && data.partyAName.size() <= 48 &&
+        data.partyBName is string && data.partyBName.size() >= 1 && data.partyBName.size() <= 48 &&
+        data.partyAGold is number && data.partyAGold >= 0 && data.partyAGold <= 10000000 &&
+        data.partyBGold is number && data.partyBGold >= 0 && data.partyBGold <= 10000000 &&
+        data.partyAItems is list && data.partyAItems.size() <= 12 &&
+        data.partyBItems is list && data.partyBItems.size() <= 12 &&
+        data.completedAt is number && data.completedAt >= 1 &&
+        data.createdAt is timestamp;
+    }
+
+    // 3. Account Root & Character Slots Subcollection
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow list: if false;
+      allow create: if isOwner(userId) &&
+        isValidUserAccountCreate(incoming(), userId);
+      allow update: if isOwner(userId) &&
+        isValidUserAccountUpdate(incoming(), userId);
+      allow delete: if false;
+
+      match /characters/{slotId} {
+        allow get: if isOwner(userId) && isValidSlotId(slotId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+          isValidSlotId(slotId) &&
+          isValidCharacterSlotCreate(incoming(), userId, slotId);
+        allow update: if isOwner(userId) &&
+          isValidSlotId(slotId) &&
+          isValidCharacterSlotUpdate(incoming(), existing(), userId, slotId);
+        allow delete: if isOwner(userId) && isValidSlotId(slotId);
+      }
+    }
+
+    // 4. Unique Character Name Locks (non-PII uniqueness registry)
+    match /characterNames/{nameKey} {
+      allow get: if isSignedIn() && isValidNameKey(nameKey);
+      allow list: if false;
+      allow create: if isSignedIn() &&
+        isValidNameKey(nameKey) &&
+        isValidCharacterNameDoc(incoming()) &&
+        (!('createdAt' in incoming()) || incoming().createdAt is timestamp || incoming().createdAt is number) &&
+        incoming().updatedAt is timestamp;
+      allow update: if isSignedIn() &&
+        isValidNameKey(nameKey) &&
+        isValidCharacterNameDoc(incoming()) &&
+        existing().ownerUid == request.auth.uid &&
+        (!('ownerUid' in incoming()) || incoming().ownerUid == existing().ownerUid) &&
+        incoming().updatedAt is timestamp;
+      allow delete: if isSignedIn() &&
+        isValidNameKey(nameKey) &&
+        existing().ownerUid == request.auth.uid;
+    }
+
+    // 4b. Unique Guild Name Locks (non-PII global guild name registry)
+    match /guildNames/{nameKey} {
+      allow get: if isSignedIn() && isValidNameKey(nameKey);
+      allow list: if false;
+      allow create: if isSignedIn() &&
+        isValidNameKey(nameKey) &&
+        isValidGuildNameDoc(incoming()) &&
+        incoming().createdAt is timestamp &&
+        incoming().updatedAt is timestamp;
+      allow update: if isSignedIn() &&
+        isValidNameKey(nameKey) &&
+        isValidGuildNameDoc(incoming()) &&
+        existing().ownerUid == request.auth.uid &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt is timestamp &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['guildId', 'guildName', 'updatedAt']);
+      allow delete: if isSignedIn() &&
+        isValidNameKey(nameKey) &&
+        existing().ownerUid == request.auth.uid;
+    }
+
+    // 4c. Persistent Shared Guild Documents
+    match /guilds/{guildId} {
+      allow get: if isSignedIn() && isValidId(guildId);
+      allow list: if false;
+      allow create: if isSignedIn() &&
+        isValidId(guildId) &&
+        isValidGuildDoc(incoming(), guildId) &&
+        incoming().leaderUid == request.auth.uid &&
+        request.auth.uid in incoming().memberUids &&
+        incoming().createdAt is timestamp &&
+        incoming().updatedAt is timestamp;
+      allow update: if isSignedIn() &&
+        isValidId(guildId) &&
+        isValidGuildDoc(incoming(), guildId) &&
+        incoming().id == existing().id &&
+        incoming().leaderUid == existing().leaderUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt is timestamp &&
+        (
+          existing().leaderUid == request.auth.uid ||
+          (
+            request.auth.uid in existing().memberUids &&
+            incoming().name == existing().name &&
+            incoming().normalizedName == existing().normalizedName
+          ) ||
+          (
+            'pendingInviteUids' in existing() &&
+            request.auth.uid in existing().pendingInviteUids &&
+            incoming().name == existing().name &&
+            incoming().normalizedName == existing().normalizedName &&
+            incoming().leaderName == existing().leaderName &&
+            incoming().level == existing().level &&
+            incoming().points == existing().points &&
+            incoming().totalPoints == existing().totalPoints
+          )
+        );
+      allow delete: if isSignedIn() &&
+        isValidId(guildId) &&
+        existing().leaderUid == request.auth.uid;
+    }
+
+    // 4d. Immutable Player-to-Player Trade Receipts
+    match /trades/{tradeId} {
+      allow get: if isSignedIn() &&
+        isValidId(tradeId) &&
+        (existing().partyAUid == request.auth.uid || existing().partyBUid == request.auth.uid);
+      allow list: if false;
+      allow create: if isSignedIn() &&
+        isValidId(tradeId) &&
+        isValidTradeReceipt(incoming(), tradeId) &&
+        incoming().createdAt is timestamp;
+      allow update, delete: if false;
+    }
+
+    // 5. Legacy Player Saves
+    match /playerSaves/{userId} {
+      allow get: if isOwner(userId);
+      allow list: if false;
+      allow create: if isOwner(userId) &&
+        isValidLegacyPlayerSave(incoming(), userId) &&
+        incoming().updatedAt is timestamp;
+      allow update: if isOwner(userId) &&
+        isValidLegacyPlayerSave(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().updatedAt is timestamp;
+      allow delete: if false;
+    }
+
+    // 6. World Maps (Publicly readable per mapId, verified admin write only)
+    match /worldMaps/{mapId} {
+      allow get: if isValidMapId(mapId);
+      allow list: if false;
+      allow create, update: if isVerifiedAdmin() &&
+        isValidMapId(mapId) &&
+        isValidWorldMap(incoming(), mapId) &&
+        incoming().updatedAt is timestamp;
+      allow delete: if false;
+    }
+
+    // 7. Startup Connectivity Probe
+    match /test/connection {
+      allow get: if true;
+      allow list, write: if false;
+    }
+  }
+}

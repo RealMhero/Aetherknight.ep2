@@ -1,0 +1,9 @@
+{
+  "name": "Aetherknight: Realm of Knights & Gods",
+  "short_name": "Aetherknight",
+  "start_url": "/",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#090b10",
+  "theme_color": "#090b10"
+}
